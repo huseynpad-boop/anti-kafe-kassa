@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anti-Kafe POS — Kassa Sistemi v4.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-main: #f4f6f9;
+    --bg-card: #ffffff;
+    --sidebar-bg: #0f172a;
+    --sidebar-text: #94a3b8;
+    --sidebar-active: #38bdf8;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* App Layout */
+  .app-container { display: flex; width: 100vw; height: 100vh; }
+  
+  /* Sidebar */
+  aside {
+    width: 240px;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 12px;
+    flex-shrink: 0;
+  }
+  aside .brand {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 24px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  aside .brand span { color: var(--sidebar-active); }
+  .nav-menu { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--sidebar-text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.05); color: #fff; }
+  .nav-btn.active { background: #1e293b; color: var(--sidebar-active); font-weight: 600; }
+  
+  /* Main Content */
+  main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  header {
+    height: 60px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+  }
+  .header-title { font-size: 18px; font-weight: 600; }
+  .header-info { display: flex; align-items: center; gap: 16px; font-size: 13px; color: var(--text-muted); }
+  
+  .content-area { flex: 1; padding: 20px; overflow-y: auto; }
+  
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* UI Cards & Grid */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  }
+  .panel-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+  /* Forms & Buttons */
+  label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border 0.15s;
+    background: #fff;
+    margin-bottom: 12px;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+  
+  .btn {
+    padding: 9px 14px;
+    border-radius: 6px;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.05s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-secondary { background: #f1f5f9; color: var(--text-main); }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-block { width: 100%; }
+  .btn-sm { padding: 5px 8px; font-size: 11px; }
+
+  /* Active Session Cards */
+  .session-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    position: relative;
+    border-top: 4px solid var(--primary);
+  }
+  .session-card.paused { border-top-color: var(--warning); background: #fffdf5; }
+  .session-card.longrun { border-top-color: var(--danger); }
+
+  .session-card .card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .session-card .card-title { font-size: 15px; font-weight: 700; }
+  .session-card .card-badge { font-size: 11px; padding: 2px 8px; border-radius: 12px; background: #e0f2fe; color: #0369a1; font-weight: 600; }
+  .session-card .timer {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 8px 0;
+  }
+  .session-card .total-price { font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 12px; }
+  
+  .quick-menu-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+  .quick-menu-btn { background: #f8fafc; border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; font-size: 11px; cursor: pointer; }
+  .quick-menu-btn:hover { background: #e2e8f0; }
+
+  .extra-list-box { background: #f8fafc; border-radius: 6px; padding: 6px 8px; font-size: 11px; margin-bottom: 10px; max-height: 80px; overflow-y: auto; }
+  .extra-item-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+
+  /* Tables Map */
+  .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .map-tile {
+    background: #f8fafc;
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 14px 8px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .map-tile.occupied { background: #eff6ff; border-style: solid; border-color: var(--primary); }
+  .map-tile.paused { background: #fffbeb; border-style: solid; border-color: var(--warning); }
+  .map-tile .t-title { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .map-tile .t-state { font-size: 10px; color: var(--text-muted); }
+
+  /* Table Views */
+  .table-responsive { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { background: #f8fafc; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
+
+  /* Modal Overlay */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-overlay.active { display: flex; }
+  .modal-content { background: #fff; width: 100%; max-width: 400px; border-radius: 12px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+  
+  /* Thermal Receipt Styling */
+  .receipt { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #000; }
+  .receipt h3 { text-align: center; font-size: 14px; margin-bottom: 4px; }
+  .receipt p { text-align: center; color: #555; margin-bottom: 8px; }
+  .receipt hr { border: none; border-top: 1px dashed #666; margin: 8px 0; }
+  .receipt .r-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .receipt .r-total { font-size: 14px; font-weight: 700; margin-top: 6px; }
+
+  .hidden { display: none !important; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #receiptModalBox, #receiptModalBox * { visibility: visible; }
+    #receiptModalBox { position: fixed; top: 0; left: 0; width: 100%; box-shadow: none; padding: 0; }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="modal-overlay hidden" id="lockOverlay" style="z-index: 2000;">
+  <div class="modal-content" style="text-align: center;">
+    <h3 style="margin-bottom:8px;">🔒 KASSA KİLİDLİ</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">Davam etmək üçün PIN kod daxil edin</p>
+    <input id="lockInput" type="password" inputmode="numeric" placeholder="••••" style="text-align:center;font-size:18px;letter-spacing:4px;">
+    <button class="btn btn-primary btn-block" onclick="tryUnlock()">Daxil ol</button>
+    <p id="lockError" style="color:var(--danger);font-size:11px;display:none;margin-top:8px;">Yanlış PIN</p>
+  </div>
+</div>
+
+<div class="app-container">
+  
+  <!-- Sidebar -->
+  <aside>
+    <div class="brand">
+      <span>⚡</span> Anti-Kafe POS
+    </div>
+    <div class="nav-menu">
+      <button class="nav-btn active" onclick="switchTab('posTab', this)">🕹️ Kassa / Masalar</button>
+      <button class="nav-btn" onclick="switchTab('productsTab', this)">🍬 Məhsul Menyusu</button>
+      <button class="nav-btn" onclick="switchTab('expensesTab', this)">💸 Xərclər</button>
+      <button class="nav-btn" onclick="switchTab('reservationsTab', this)">📅 Rezervasiyalar</button>
+      <button class="nav-btn" onclick="switchTab('customersTab', this)">👥 Müştərilər</button>
+      <button class="nav-btn" onclick="switchTab('reportsTab', this)">📊 Hesabatlar & Z-Report</button>
+      <button class="nav-btn" onclick="switchTab('settingsTab', this)">⚙️ Tənzimləmələr</button>
+    </div>
+  </aside>
+
+  <!-- Main View -->
+  <main>
+    <header>
+      <div class="header-title" id="pageTitle">Kassa / Masalar</div>
+      <div class="header-info">
+        <div>Kassir: <strong id="topCashierName">—</strong></div>
+        <div>Günlük Mənfəət: <strong id="topNetProfit" style="color:var(--success);">0.00 ₼</strong></div>
+      </div>
+    </header>
+
+    <div class="content-area">
+      
+      <!-- TAB 1: POS / SESSIONS -->
+      <div id="posTab" class="tab-content active">
+        <div class="grid-2">
+          <div>
+            <div class="panel">
+              <div class="panel-title">+ Yeni Sessiya Başlat</div>
+              <label>Masa / Müştəri Adı</label>
+              <input id="newName" type="text" placeholder="Masa 1, Əli...">
+              <label>Adam Sayı</label>
+              <input id="newPeople" type="number" min="1" value="1">
+              <button class="btn btn-primary btn-block" onclick="startSession()">▶ Sessiyanı Başlat</button>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title">🪑 Masalar
+                <button class="btn btn-secondary btn-sm" onclick="showAddTablePrompt()">+ Masa</button>
+              </div>
+              <div class="map-grid" id="mapGrid"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="panel">
+              <div class="panel-title">Aktiv Masalar</div>
+              <div class="grid-cards" id="sessionsContainer">
+                <div style="font-size:12px;color:var(--text-muted);">Aktiv sessiya yoxdur. Soldan yeni sessiya başlayın.</div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-title">Günün Çek Tarixçəsi</div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr><th>Ad</th><th>Adam</th><th>Müddət</th><th>Əlavə</th><th>Ödəniş</th><th>Kassir</th><th>Endirim</th><th>Yekun</th><th></th></tr>
+                  </thead>
+                  <tbody id="historyBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: PRODUCTS -->
+      <div id="productsTab" class="tab-content">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-title">Yeni Məhsul Əlavə Et</div>
+            <label>Məhsul Adı</label>
+            <input id="prodName" type="text" placeholder="Məs: Kofe, Şokolad">
+            <label>Qiymət (₼)</label>
+            <input id="prodPrice" type="number" step="0.5" placeholder="0.00">
+            <button class="btn btn-primary btn-block" onclick="addProduct()">+ Menyuya Əlavə Et</button>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Mövcud Menyu</div>
+            <div class="table-responsive">
+              <table>
+                <thead><tr><th>Məhsul</th><th>Qiymət</th><th>Əməliyyat</th></tr></thead>
+                <tbody id="productsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: EXPENSES -->
+      <div id="expensesTab" class="tab-content">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-title">Yeni Xərc Daxil Et</div>
+            <label>Xərcin İzahı</label>
+            <input id="expDesc" type="text" placeholder="Məs: Süfrə salfeti, İcarə">
+            <label>Kateqoriya</label>
+            <select id="expCategory">
+              <option>Mal-material</option>
+              <option>İcarə</option>
+              <option>Kommunal</option>
+              <option>Əmək haqqı</option>
+              <option>Digər</option>
+            </select>
+            <label>Məbləğ (₼)</label>
+            <input id="expAmount" type="number" step="0.5" placeholder="0.00">
+            <label>Ödəniş Növü</label>
+            <select id="expPayMethod">
+              <option value="Nağd">Nağd</option>
+              <option value="Kart">Kart</option>
+            </select>
+            <button class="btn btn-danger btn-block" onclick="addExpense()">+ Xərci Qeyd Et</button>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Günün Xərcləri</div>
+            <div class="table-responsive">
+              <table>
+                <thead><tr><th>Tarix</th><th>İzah</th><th>Kateqoriya</th><th>Ödəniş</th><th>Kassir</th><th>Məbləğ</th><th></th></tr></thead>
+                <tbody id="expensesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: RESERVATIONS -->
+      <div id="reservationsTab" class="tab-content">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-title">Yeni Rezervasiya</div>
+            <label>Müştəri Adı</label>
+            <input id="rName" type="text">
+            <label>Adam Sayı</label>
+            <input id="rPeople" type="number" value="1">
+            <label>Saat</label>
+            <input id="rTime" type="time">
+            <button class="btn btn-primary btn-block" onclick="addReservation()">+ Əlavə Et</button>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Gözləmə və Rezervasiya Siyahısı</div>
+            <div id="reservationsContainer"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: CUSTOMERS -->
+      <div id="customersTab" class="tab-content">
+        <div class="panel">
+          <div class="panel-title">Müştəri Bazası & Loyallıq</div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Müştəri Adı</th><th>Ziyarət Sayı</th><th>Qeyd / İstək</th></tr></thead>
+              <tbody id="customersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: REPORTS & ARCHIVE -->
+      <div id="reportsTab" class="tab-content">
+        <div class="panel">
+          <div class="panel-title">Günün Yekunu</div>
+          <div style="display:flex;gap:20px;margin-bottom:20px;">
+            <div>Ümumi Gəlir: <strong id="repIncome">0.00 ₼</strong></div>
+            <div>Ümumi Xərc: <strong id="repExpenses">0.00 ₼</strong></div>
+            <div>Xalis Mənfəət: <strong id="repNet" style="color:var(--success);">0.00 ₼</strong></div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-secondary" onclick="exportCsv(false)">⬇ Günlük CSV Yüklə</button>
+            <button class="btn btn-warning" onclick="closeDay()">🔒 Günü Bağla (Z-Report)</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Bağlanmış Günlərin Arxivi</div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Tarix</th><th>Çek Sayı</th><th>Gəlir</th><th>Xərc</th><th>Mənfəət</th><th>Fayl</th></tr></thead>
+              <tbody id="archiveBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 7: SETTINGS -->
+      <div id="settingsTab" class="tab-content">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-title">Növbə və Tariflər</div>
+            <label>Növbətçi Kassir</label>
+            <input id="cashierName" type="text" oninput="onCashierChange()">
+            <hr style="margin:12px 0;">
+            <div class="panel-title">Tariflər (₼/saat - adam başına)</div>
+            <label>1-ci saat</label><input id="rate1" type="number" step="0.5" value="4">
+            <label>2-ci saat</label><input id="rate2" type="number" step="0.5" value="3">
+            <label>3-cü saat</label><input id="rate3" type="number" step="0.5" value="1">
+            <label>3-dən sonra</label><input id="rate4" type="number" step="0.5" value="1">
+          </div>
+          
+          <div>
+            <div class="panel">
+              <div class="panel-title">Təhlükəsizlik və Ehtiyat Nüsxə</div>
+              <label>Kassa PIN Kodu</label>
+              <input id="pinInput" type="password" placeholder="4 rəqəm">
+              <button class="btn btn-secondary btn-block" onclick="setPin()">PIN Tətbiq Et</button>
+              <hr style="margin:12px 0;">
+              <button class="btn btn-primary btn-block" onclick="exportBackup()">Ehtiyat Nüsxə Yüklə (JSON)</button>
+              <button class="btn btn-secondary btn-block" style="margin-top:8px;" onclick="document.getElementById('importFile').click()">Bərpa Et (JSON)</button>
+              <input type="file" id="importFile" accept="application/json" class="hidden" onchange="importBackup(event)">
+            </div>
+            <div class="panel">
+              <div class="panel-title">Google Sheets Uzaqdan İzləmə</div>
+              <label>Deployment URL</label>
+              <input id="remoteUrl" type="text" placeholder="https://script.google.com/macros/s/.../exec">
+              <label>Gizli Açarı (Secret)</label>
+              <input id="remoteSecret" type="text">
+              <label><input type="checkbox" id="remoteEnabled" style="width:auto;" onchange="onRemoteToggle()"> Uzaqdan İzləmə Aktivdir</label>
+              <button class="btn btn-secondary btn-block" onclick="saveRemoteSettings()">Açıq Tənzimləmələri Yadda Saxla</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal-overlay hidden" id="receiptModal">
+  <div class="modal-content" id="receiptModalBox">
+    <div class="receipt">
+      <h3>90'LAR ANTİ-KAFE</h3>
+      <p id="recSubtitle">-</p>
+      <hr>
+      <div class="r-row"><span>Masa/Ad:</span><span id="recName">-</span></div>
+      <div class="r-row"><span>Adam Sayı:</span><span id="recPeople">-</span></div>
+      <div class="r-row"><span>Müddət:</span><span id="recDuration">-</span></div>
+      <div class="r-row"><span>Kassir:</span><span id="recCashier">-</span></div>
+      <div class="r-row"><span>Məbləğ:</span><span id="recSubtotal">0.00 ₼</span></div>
+      <div id="recExtrasBlock" class="hidden">
+        <div class="r-row"><span>Snack/İçki:</span><span id="recExtrasSum">0.00 ₼</span></div>
+      </div>
+      <hr>
+      
+      <div class="no-print">
+        <label>Endirim Növü</label>
+        <select id="discType" onchange="toggleDiscountField()">
+          <option value="none">Endirim yoxdur</option>
+          <option value="percent">Faiz (%)</option>
+          <option value="fixed">Sabit (₼)</option>
+        </select>
+        <input id="discValue" type="number" step="0.5" value="0" class="hidden" oninput="recalcModalTotal()">
+        <label>Ödəniş Növü</label>
+        <select id="payMethod">
+          <option value="Nağd">Nağd</option>
+          <option value="Kart">Kart</option>
+        </select>
+      </div>
+
+      <div class="r-row r-total"><span>YEKUN:</span><span id="recTotal">0.00 ₼</span></div>
+    </div>
+    
+    <div style="display:flex;gap:8px;margin-top:16px;" class="no-print">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">Ləğv</button>
+      <button class="btn btn-primary" style="flex:1" onclick="window.print()">Çap Et</button>
+      <button class="btn btn-success" style="flex:1" onclick="confirmFinish()">Bağla</button>
+    </div>
+  </div>
+</div>
+
+<!-- Z-Report Modal -->
+<div class="modal-overlay hidden" id="zOverlay">
+  <div class="modal-content">
+    <h3 style="margin-bottom:12px;">GÜN SONU Z-HESABAT</h3>
+    <div style="font-size:13px;line-height:1.6;margin-bottom:12px;">
+      <div>Nağd Gəlir: <strong id="zCashIncome">0.00 ₼</strong></div>
+      <div>Nağd Xərc: <strong id="zCashExpense">0.00 ₼</strong></div>
+      <div>Kassada Olmalı: <strong id="zExpected">0.00 ₼</strong></div>
+    </div>
+    <label>Faktiki Nağd Məbləğ</label>
+    <input id="zCounted" type="number" step="0.5" oninput="recalcZDiff()">
+    <div>Fərq: <strong id="zDiff">0.00 ₼</strong></div>
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeZModal()">Ləğv</button>
+      <button class="btn btn-warning" style="flex:1" onclick="confirmCloseDay()">Günü Bağla</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'antikafeState_v4';
+
+let sessions = [], history = [], expenses = [], products = [], tables = [], reservations = [], archive = [], customers = {};
+let idCounter = 1, expenseIdCounter = 1, resvIdCounter = 1;
+let dailyTotal = 0, dailyExpenses = 0;
+let cashierName = '', appPin = '', remoteUrl = '', remoteSecret = '', remoteEnabled = false;
+let pendingFinishId = null;
+
+function saveState(){
+  const state = {
+    sessions, history, expenses, idCounter, expenseIdCounter,
+    dailyTotal, dailyExpenses, cashierName, products, tables,
+    reservations, resvIdCounter, customers, archive, appPin,
+    remoteUrl, remoteSecret, remoteEnabled, rates: rates()
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw) {
+    products = [{name:'Çay', price:1}, {name:'Kola', price:3}, {name:'Kofe', price:3}];
+    return;
+  }
+  const s = JSON.parse(raw);
+  sessions = s.sessions || []; history = s.history || []; expenses = s.expenses || [];
+  idCounter = s.idCounter || 1; expenseIdCounter = s.expenseIdCounter || 1;
+  dailyTotal = s.dailyTotal || 0; dailyExpenses = s.dailyExpenses || 0;
+  cashierName = s.cashierName || ''; products = s.products || [];
+  tables = s.tables || []; reservations = s.reservations || []; customers = s.customers || {};
+  archive = s.archive || []; appPin = s.appPin || '';
+  remoteUrl = s.remoteUrl || ''; remoteSecret = s.remoteSecret || ''; remoteEnabled = !!s.remoteEnabled;
+  if(s.rates){
+    document.getElementById('rate1').value = s.rates.r1;
+    document.getElementById('rate2').value = s.rates.r2;
+    document.getElementById('rate3').value = s.rates.r3;
+    document.getElementById('rate4').value = s.rates.r4;
+  }
+  document.getElementById('cashierName').value = cashierName;
+  document.getElementById('remoteUrl').value = remoteUrl;
+  document.getElementById('remoteSecret').value = remoteSecret;
+  document.getElementById('remoteEnabled').checked = remoteEnabled;
+}
+
+function switchTab(tabId, btn){
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('pageTitle').textContent = btn.textContent.trim();
+}
+
+function rates(){
+  return {
+    r1: parseFloat(document.getElementById('rate1').value) || 0,
+    r2: parseFloat(document.getElementById('rate2').value) || 0,
+    r3: parseFloat(document.getElementById('rate3').value) || 0,
+    r4: parseFloat(document.getElementById('rate4').value) || 0,
+  };
+}
+
+function priceForMinutes(minutes, r){
+  const fullHours = minutes <= 0 ? 0 : Math.ceil(minutes/60);
+  let total = 0;
+  for(let h = 1; h <= fullHours; h++){
+    if(h === 1) total += r.r1;
+    else if(h === 2) total += r.r2;
+    else if(h === 3) total += r.r3;
+    else total += r.r4;
+  }
+  return total;
+}
+
+function sessionElapsedMs(s){
+  return (s.elapsedBase || 0) + (s.paused ? 0 : (Date.now() - s.runStart));
+}
+
+function fmtDuration(ms){
+  const sec = Math.floor(Math.max(0, ms)/1000);
+  const h = String(Math.floor(sec/3600)).padStart(2,'0');
+  const m = String(Math.floor((sec%3600)/60)).padStart(2,'0');
+  const s = String(sec%60).padStart(2,'0');
+  return `${h}:${m}:${s}`;
+}
+
+function startSession(){
+  const name = document.getElementById('newName').value.trim() || `Masa ${idCounter}`;
+  const people = Math.max(1, parseInt(document.getElementById('newPeople').value) || 1);
+  sessions.push({
+    id: idCounter++, name, people, runStart: Date.now(), elapsedBase: 0, paused: false,
+    ratesSnapshot: rates(), extras: []
+  });
+  document.getElementById('newName').value = '';
+  renderSessions(); renderTables(); saveState();
+}
+
+function togglePause(id){
+  const s = sessions.find(x => x.id === id);
+  if(!s) return;
+  if(s.paused){ s.runStart = Date.now(); s.paused = false; }
+  else { s.elapsedBase = sessionElapsedMs(s); s.paused = true; }
+  renderSessions(); renderTables(); saveState();
+}
+
+function addExtraQuick(id, name, price){
+  const s = sessions.find(x => x.id === id);
+  if(!s) return;
+  s.extras.push({name, price});
+  renderSessions(); saveState();
+}
+
+function renderSessions(){
+  const container = document.getElementById('sessionsContainer');
+  if(!sessions.length){
+    container.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">Aktiv sessiya yoxdur.</div>';
+    return;
+  }
+  container.innerHTML = sessions.map(s => {
+    const elapsed = sessionElapsedMs(s);
+    const timePrice = priceForMinutes(elapsed/60000, s.ratesSnapshot) * s.people;
+    const exSum = s.extras.reduce((a,b)=>a+b.price, 0);
+    const total = timePrice + exSum;
+
+    const quickBtns = products.map(p => 
+      `<button class="quick-menu-btn" onclick="addExtraQuick(${s.id}, '${p.name}', ${p.price})">${p.name} +${p.price}₼</button>`
+    ).join('');
+
+    return `
+      <div class="session-card ${s.paused ? 'paused' : ''}">
+        <div class="card-head">
+          <div class="card-title">${s.name}</div>
+          <div class="card-badge">${s.people} nəfər</div>
+        </div>
+        <div class="timer">${fmtDuration(elapsed)}</div>
+        <div class="total-price">${total.toFixed(2)} ₼</div>
+        <div class="quick-menu-grid">${quickBtns}</div>
+        <div class="row" style="display:flex;gap:4px;">
+          <button class="btn btn-success btn-sm" style="flex:1" onclick="openFinish(${s.id})">Bitir</button>
+          <button class="btn btn-warning btn-sm" style="flex:1" onclick="togglePause(${s.id})">${s.paused?'Davam':'Pauza'}</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openFinish(id){
+  pendingFinishId = id;
+  const s = sessions.find(x => x.id === id);
+  const elapsed = sessionElapsedMs(s);
+  const subtotal = priceForMinutes(elapsed/60000, s.ratesSnapshot) * s.people;
+  const exSum = s.extras.reduce((a,b)=>a+b.price, 0);
+  
+  document.getElementById('recSubtitle').textContent = new Date().toLocaleString('az-AZ');
+  document.getElementById('recName').textContent = s.name;
+  document.getElementById('recPeople').textContent = s.people;
+  document.getElementById('recDuration').textContent = fmtDuration(elapsed);
+  document.getElementById('recCashier').textContent = cashierName || '—';
+  document.getElementById('recSubtotal').textContent = subtotal.toFixed(2) + ' ₼';
+  document.getElementById('recExtrasSum').textContent = exSum.toFixed(2) + ' ₼';
+  document.getElementById('recTotal').textContent = (subtotal + exSum).toFixed(2) + ' ₼';
+  document.getElementById('receiptModal').classList.add('active');
+}
+
+function confirmFinish(){
+  const s = sessions.find(x => x.id === pendingFinishId);
+  if(!s) return;
+  const elapsed = sessionElapsedMs(s);
+  const total = parseFloat(document.getElementById('recTotal').textContent);
+  history.unshift({
+    name: s.name, people: s.people, duration: fmtDuration(elapsed),
+    extras: s.extras.length ? s.extras.map(e=>e.name).join(', ') : '—',
+    payment: document.getElementById('payMethod').value,
+    cashier: cashierName || '—', discount: '—', total, when: new Date().toLocaleTimeString('az-AZ')
+  });
+  dailyTotal += total;
+  sessions = sessions.filter(x => x.id !== s.id);
+  closeModal(); renderSessions(); renderHistory(); renderTables(); saveState();
+}
+
+function closeModal(){ document.getElementById('receiptModal').classList.remove('active'); }
+
+function renderHistory(){
+  document.getElementById('historyBody').innerHTML = history.map(h => `
+    <tr>
+      <td>${h.name}</td><td>${h.people}</td><td>${h.duration}</td>
+      <td>${h.extras}</td><td>${h.payment}</td><td>${h.cashier}</td>
+      <td>${h.discount}</td><td><strong>${h.total.toFixed(2)} ₼</strong></td>
+    </tr>`).join('');
+  updateHeaderStats();
+}
+
+function addProduct(){
+  const name = document.getElementById('prodName').value.trim();
+  const price = parseFloat(document.getElementById('prodPrice').value);
+  if(!name || isNaN(price)) return;
+  products.push({name, price});
+  document.getElementById('prodName').value = ''; document.getElementById('prodPrice').value = '';
+  renderProducts(); renderSessions(); saveState();
+}
+
+function renderProducts(){
+  document.getElementById('productsTableBody').innerHTML = products.map((p,i) => `
+    <tr><td>${p.name}</td><td>${p.price.toFixed(2)} ₼</td>
+    <td><button class="btn btn-danger btn-sm" onclick="products.splice(${i},1);renderProducts();saveState();">Sil</button></td></tr>
+  `).join('');
+}
+
+function addExpense(){
+  const desc = document.getElementById('expDesc').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  if(!desc || isNaN(amount)) return;
+  expenses.unshift({
+    id: expenseIdCounter++, desc, amount, category: document.getElementById('expCategory').value,
+    payMethod: document.getElementById('expPayMethod').value, cashier: cashierName || '—', when: new Date().toLocaleTimeString('az-AZ')
+  });
+  dailyExpenses += amount;
+  document.getElementById('expDesc').value = ''; document.getElementById('expAmount').value = '';
+  renderExpenses(); saveState();
+}
+
+function renderExpenses(){
+  document.getElementById('expensesTableBody').innerHTML = expenses.map(e => `
+    <tr><td>${e.when}</td><td>${e.desc}</td><td>${e.category}</td><td>${e.payMethod}</td><td>${e.cashier}</td><td>${e.amount.toFixed(2)} ₼</td></tr>
+  `).join('');
+  updateHeaderStats();
+}
+
+function updateHeaderStats(){
+  document.getElementById('topCashierName').textContent = cashierName || '—';
+  document.getElementById('topNetProfit').textContent = (dailyTotal - dailyExpenses).toFixed(2) + ' ₼';
+  document.getElementById('repIncome').textContent = dailyTotal.toFixed(2) + ' ₼';
+  document.getElementById('repExpenses').textContent = dailyExpenses.toFixed(2) + ' ₼';
+  document.getElementById('repNet').textContent = (dailyTotal - dailyExpenses).toFixed(2) + ' ₼';
+}
+
+function showAddTablePrompt(){
+  const name = prompt('Masa Adı:');
+  if(name) { tables.push({id: Date.now(), name}); renderTables(); saveState(); }
+}
+
+function renderTables(){
+  document.getElementById('mapGrid').innerHTML = tables.map(t => {
+    const s = sessions.find(x => x.name.toLowerCase() === t.name.toLowerCase());
+    return `<div class="map-tile ${s?(s.paused?'paused':'occupied'):''}">
+      <div class="t-title">${t.name}</div>
+      <div class="t-state">${s?(s.paused?'Pauza':'Aktiv'):'Boş'}</div>
+    </div>`;
+  }).join('');
+}
+
+function onCashierChange(){
+  cashierName = document.getElementById('cashierName').value.trim();
+  updateHeaderStats(); saveState();
+}
+
+function setPin(){ appPin = document.getElementById('pinInput').value.trim(); saveState(); alert('PIN təyin edildi.'); }
+function tryUnlock(){
+  if(document.getElementById('lockInput').value === appPin){
+    document.getElementById('lockOverlay').classList.add('hidden');
+  } else { document.getElementById('lockError').style.display='block'; }
+}
+
+setInterval(() => { renderSessions(); }, 1000);
+
+loadState();
+if(appPin) document.getElementById('lockOverlay').classList.remove('hidden');
+renderProducts(); renderExpenses(); renderHistory(); renderTables();
+</script>
+</body>
+</html>
